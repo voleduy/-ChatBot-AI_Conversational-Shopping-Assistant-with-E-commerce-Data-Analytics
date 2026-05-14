@@ -1,0 +1,39 @@
+{
+  "name": "admin-dashboard-api",
+  "version": "1.0.0",
+  "description": "Scalable RESTful API for Admin Dashboard - E-commerce Platform",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "seed": "node src/utils/seed.js",
+    "test:db": "node src/utils/test-db.js",
+    "test": "echo \"Run npm run test:db to verify DB connectivity\""
+  },
+  "keywords": [
+    "admin",
+    "dashboard",
+    "api",
+    "express",
+    "mongodb",
+    "jwt"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0",
+    "express": "^4.18.2",
+    "express-rate-limit": "^6.7.0",
+    "helmet": "^7.0.0",
+    "joi": "^17.9.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^7.5.0",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "jest": "^30.3.0",
+    "nodemon": "^3.0.1"
+  }
+}

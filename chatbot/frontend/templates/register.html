@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng ký – ShopBot AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">🛍️</span>
+      <span>ShopBot<span class="logo-ai">AI</span></span>
+    </div>
+
+    <h1>Tạo tài khoản</h1>
+    <p class="auth-sub">Lưu lịch sử trò chuyện và xem thống kê cá nhân</p>
+
+    <div id="authError" class="auth-error hidden"></div>
+
+    <form class="auth-form" id="registerForm" autocomplete="on">
+      <div>
+        <label for="full_name">Tên hiển thị</label>
+        <input id="full_name" name="full_name" type="text" placeholder="VD: Nguyễn Văn A" autocomplete="name">
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="vd: ban@email.com" required autocomplete="email">
+      </div>
+      <div>
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" placeholder="Tối thiểu 8 ký tự" required minlength="8" autocomplete="new-password">
+      </div>
+      <div>
+        <label for="password2">Xác nhận mật khẩu</label>
+        <input id="password2" name="password2" type="password" placeholder="Nhập lại mật khẩu" required minlength="8" autocomplete="new-password">
+      </div>
+      <button class="auth-submit" id="submitBtn" type="submit">Đăng ký</button>
+    </form>
+
+    <p class="auth-foot">
+      Đã có tài khoản? <a href="/login">Đăng nhập</a>
+    </p>
+    <div style="text-align:center">
+      <a href="/" class="auth-back">← Quay lại trang chủ</a>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script src="/static/js/auth.js"></script>
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const errBox = document.getElementById('authError');
+  const full_name = document.getElementById('full_name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const password2 = document.getElementById('password2').value;
+
+  errBox.classList.add('hidden');
+  if (password !== password2) {
+    errBox.textContent = 'Mật khẩu xác nhận không khớp';
+    errBox.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Đang đăng ký...';
+
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, full_name })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      errBox.textContent = data.error || 'Đăng ký thất bại';
+      errBox.classList.remove('hidden');
+    } else {
+      Auth.saveSession(data.token, data.user);
+      window.location.href = '/';
+    }
+  } catch (err) {
+    errBox.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Đăng ký';
+  }
+});
+</script>
+</body>
+</html>

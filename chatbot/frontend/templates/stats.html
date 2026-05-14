@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thống kê của tôi – ShopBot AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+
+<div class="detail-topbar">
+  <a href="/" class="back-btn">← Quay lại Chat</a>
+  <span class="logo">
+    <span class="logo-icon">🛍️</span>
+    <span>ShopBot<span class="logo-ai">AI</span></span>
+  </span>
+  <button class="user-action" id="logoutBtn" title="Đăng xuất" style="background:var(--bg-elevated);border:1px solid var(--border-strong);padding:6px 12px;border-radius:8px;cursor:pointer;">Đăng xuất</button>
+</div>
+
+<div class="stats-page" id="statsRoot">
+  <h1>Thống kê của tôi</h1>
+  <p class="stats-sub" id="welcomeName">Đang tải...</p>
+
+  <div class="stats-cards" id="cards"></div>
+
+  <div class="stats-section">
+    <h2>Sản phẩm đã xem gần đây</h2>
+    <div class="click-grid" id="clicksGrid">
+      <div class="empty-block">Đang tải...</div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <h2>Nền tảng quan tâm nhất</h2>
+    <div class="bar-list" id="byPlatform"></div>
+  </div>
+
+  <div class="stats-section">
+    <h2>Danh mục quan tâm nhất</h2>
+    <div class="bar-list" id="byCategory"></div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script src="/static/js/auth.js"></script>
+<script>
+(async function () {
+  if (!Auth.requireLogin()) return;
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    if (confirm('Đăng xuất?')) Auth.logout();
+  });
+
+  function fmtPrice(n) {
+    if (!n) return '';
+    return new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+  }
+
+  function renderBars(target, items) {
+    const el = document.getElementById(target);
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-block">Chưa có dữ liệu</div>';
+      return;
+    }
+    const max = Math.max(...items.map(x => x.count));
+    el.innerHTML = items.map(x => `
+      <div class="bar-row">
+        <span>${Utils.escapeHtml(x.name)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(x.count/max)*100}%"></div></div>
+        <span style="text-align:right;color:var(--text-muted)">${x.count}</span>
+      </div>
+    `).join('');
+  }
+
+  try {
+    const [ovRes, clicksRes] = await Promise.all([
+      fetch('/api/user-stats/overview', { headers: Auth.authHeaders() }),
+      fetch('/api/user-stats/clicks?limit=24', { headers: Auth.authHeaders() }),
+    ]);
+    const ov = await ovRes.json();
+    const cl = await clicksRes.json();
+
+    if (!ov.success) throw new Error(ov.error || 'load failed');
+    const s = ov.stats || {};
+    document.getElementById('welcomeName').textContent =
+      'Xin chào, ' + (ov.user?.display_name || ov.user?.email || 'bạn');
+
+    // Cards
+    const cards = [
+      { label: 'Sản phẩm đã xem', value: s.total_clicks ?? 0 },
+      { label: 'Trong 7 ngày', value: s.clicks_7d ?? 0 },
+      { label: 'SP khác nhau', value: s.unique_products ?? 0 },
+      { label: 'Cuộc trò chuyện', value: s.total_sessions ?? 0 },
+      { label: 'Tin nhắn đã gửi', value: s.total_messages ?? 0 },
+    ];
+    document.getElementById('cards').innerHTML = cards.map(c => `
+      <div class="stat-card">
+        <div class="stat-card-label">${c.label}</div>
+        <div class="stat-card-value">${c.value}</div>
+      </div>
+    `).join('');
+
+    renderBars('byPlatform', s.by_platform || []);
+    renderBars('byCategory', s.by_category || []);
+
+    // Clicks grid
+    const clicks = cl.clicks || [];
+    const grid = document.getElementById('clicksGrid');
+    if (!clicks.length) {
+      grid.innerHTML = '<div class="empty-block">Bạn chưa xem sản phẩm nào. Quay lại chat để khám phá!</div>';
+    } else {
+      grid.innerHTML = clicks.map(c => {
+        const p = c.product || {};
+        const url = p.url || ('/product/' + encodeURIComponent(c.product_id));
+        return `
+          <a href="${url}" target="_blank" rel="noopener" class="click-card">
+            <div class="click-card-name">${Utils.escapeHtml(p.name || '(không tên)')}</div>
+            <div class="click-card-price">${fmtPrice(p.price)}</div>
+            <div class="click-card-meta">${(p.platform || '').toUpperCase()} • ${Utils.formatTime(c.timestamp)}</div>
+          </a>
+        `;
+      }).join('');
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById('statsRoot').innerHTML +=
+      '<div class="empty-block">Không tải được dữ liệu. Vui lòng thử lại.</div>';
+  }
+})();
+</script>
+</body>
+</html>

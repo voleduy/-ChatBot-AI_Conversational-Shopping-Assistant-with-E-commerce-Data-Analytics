@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng nhập – ShopBot AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">🛍️</span>
+      <span>ShopBot<span class="logo-ai">AI</span></span>
+    </div>
+
+    <h1>Đăng nhập</h1>
+    <p class="auth-sub">Truy cập lịch sử trò chuyện và thống kê cá nhân</p>
+
+    <div id="authError" class="auth-error hidden"></div>
+
+    <form class="auth-form" id="loginForm" autocomplete="on">
+      <div>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="vd: ban@email.com" required autocomplete="email">
+      </div>
+      <div>
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" placeholder="Tối thiểu 8 ký tự" required minlength="8" autocomplete="current-password">
+      </div>
+      <button class="auth-submit" id="submitBtn" type="submit">Đăng nhập</button>
+    </form>
+
+    <p class="auth-foot">
+      Chưa có tài khoản? <a href="/register">Đăng ký ngay</a>
+    </p>
+    <div style="text-align:center">
+      <a href="/" class="auth-back">← Quay lại trang chủ</a>
+    </div>
+
+    <div style="margin-top:14px;padding:10px;background:var(--bg-elevated);border-radius:8px;font-size:0.75rem;color:var(--text-muted);">
+      <strong>Tài khoản test:</strong><br>
+      User: user@test.com / User@12345<br>
+      Admin: admin@dashboard.com / Admin@12345
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script src="/static/js/auth.js"></script>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const errBox = document.getElementById('authError');
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  errBox.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Đang đăng nhập...';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      errBox.textContent = data.error || 'Đăng nhập thất bại';
+      errBox.classList.remove('hidden');
+    } else {
+      Auth.saveSession(data.token, data.user);
+      // Phân quyền: admin -> redirect sang admin dashboard
+      if (data.user.role === 'admin') {
+        window.location.href = '/admin-redirect';
+      } else {
+        window.location.href = '/';
+      }
+    }
+  } catch (err) {
+    errBox.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Đăng nhập';
+  }
+});
+</script>
+</body>
+</html>

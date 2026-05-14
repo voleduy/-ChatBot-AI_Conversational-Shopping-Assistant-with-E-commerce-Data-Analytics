@@ -1,0 +1,17 @@
+# === Core (luôn cần) ===
+flask==3.0.0
+flask-cors==4.0.0
+pymongo==4.6.1
+requests==2.31.0
+python-dotenv==1.0.0
+gunicorn==21.2.0
+bcrypt==4.1.2
+PyJWT==2.8.0
+
+# === LLM inference (CPU) ===
+# Cài bằng pip install llama-cpp-python (đã build sẵn cho CPU).
+# Nếu muốn build có AVX/AVX2 tăng tốc, xem LLAMA_CPU_SETUP.md
+llama-cpp-python==0.2.90
+
+# Để tải file .gguf từ Hugging Face một cách an toàn
+huggingface-hub==0.24.5
